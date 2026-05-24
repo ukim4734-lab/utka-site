@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Юри "Утка" — с загрузкой фото</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Подключаем Cropper.js для обрезки фото -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #d8f0e5 0%, #c2e0d4 100%);
+            font-family: 'Inter', 'Quicksand', sans-serif;
+            color: #2c5a42;
+            padding: 2rem 1rem;
+            line-height: 1.4;
+        }
+
+        .card {
+            max-width: 1100px;
+            margin: 0 auto;
+            background-color: #fefef7;
+            background-image: radial-gradient(circle at 10% 20%, rgba(190, 225, 200, 0.2) 2%, transparent 2.5%);
+            background-size: 28px 28px;
+            border-radius: 56px;
+            box-shadow: 0 25px 45px -12px rgba(40, 70, 50, 0.35), 0 4px 12px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        .hero-paw {
+            background: #bcddba;
+            height: 12px;
+            background-image: repeating-linear-gradient(45deg, #9bc89a 0px, #9bc89a 12px, #c2e0b8 12px, #c2e0b8 24px);
+        }
+
+        .content {
+            padding: 2rem 2rem 2.2rem;
+        }
+
+        .profile-header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px dashed #cde2d4;
+            padding-bottom: 1.8rem;
+        }
+
+        /* Аватар с плюсиком */
+        .avatar-container {
+            position: relative;
+        }
+
+        .avatar-frame {
+            background: #e3f3e6;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 18px -8px rgba(90, 110, 80, 0.2);
+            border: 3px solid white;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Кнопка-плюсик */
+        .plus-btn {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background: #5fa87a;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.3rem;
+            cursor: pointer;
+            border: 2px solid white;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .plus-btn:hover {
+            background: #40855e;
+            transform: scale(1.05);
+        }
+
+        /* Модальное окно для обрезки */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 32px;
+            max-width: 90%;
+            width: 500px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 1rem;
+            color: #2f6b4a;
+        }
+
+        .img-preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin: 1rem 0;
+        }
+
+        .crop-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .crop-buttons button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .save-btn {
+            background: #5fa87a;
+            color: white;
+        }
+
+        .cancel-btn {
+            background: #ddd;
+            color: #333;
+        }
+
+        .name-section h1 {
+            font-size: 3rem;
+            font-weight: 600;
+            font-family: 'Quicksand', sans-serif;
+            color: #2f6b4a;
+            letter-spacing: -0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .nick {
+            background: #daf1e1;
+            font-size: 1.3rem;
+            font-weight: 500;
+            padding: 0.3rem 1rem;
+            border-radius: 60px;
+            color: #2e7d55;
+            display: inline-block;
+        }
+
+        .sub-badge {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .badge {
+            background: #e2f0e2;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #346d4e;
+        }
+
+        .badge i {
+            margin-right: 6px;
+            color: #529e70;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.3rem;
+            margin-bottom: 2rem;
+            background: #f9fef9;
+            padding: 1.3rem 1.5rem;
+            border-radius: 44px;
+            box-shadow: inset 0 1px 2px #fff8, 0 6px 12px -10px rgba(0,0,0,0.1);
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .info-item i {
+            width: 32px;
+            font-size: 1.5rem;
+            color: #5fa87a;
+        }
+
+        .story-section {
+            background: #ffffffdb;
+            backdrop-filter: blur(1px);
+            border-radius: 38px;
+            padding: 1.4rem 1.8rem;
+            margin-bottom: 1.6rem;
+            border: 1px solid #cfe3d4;
+        }
+
+        .story-section h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #3c7b5a;
+            margin-bottom: 0.8rem;
+            border-left: 5px solid #9bc6a5;
+            padding-left: 15px;
+        }
+
+        .story-section p {
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #2d4a3b;
+            font-weight: 400;
+            margin-bottom: 0.8rem;
+        }
+
+        .story-section strong {
+            color: #2f7f54;
+            font-weight: 600;
+        }
+
+        .work-highlight {
+            background: #eef7ea;
+            border-radius: 28px;
+            padding: 0.8rem 1.3rem;
+            margin: 0.8rem 0;
+            display: inline-block;
+        }
+
+        .quack-quote {
+            font-family: monospace;
+            font-size: 1.1rem;
+            background: #ebf6e6;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            display: inline-block;
+            font-weight: 500;
+        }
+
+        .water-warning {
+            background: #fffaec;
+            border-left: 8px solid #b8d9aa;
+            padding: 1rem;
+            border-radius: 28px;
+            margin-top: 1rem;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.85rem;
+            color: #6e957d;
+            border-top: 1px solid #cde2d0;
+            padding-top: 1.5rem;
+        }
+
+        @media (max-width: 680px) {
+            .content {
+                padding: 1.5rem;
+            }
+            .name-section h1 {
+                font-size: 2rem;
+            }
+            .avatar-frame {
+                width: 110px;
+                height: 110px;
+            }
+            .plus-btn {
+                width: 30px;
+                height: 30px;
+                font-size: 1rem;
+                bottom: 3px;
+                right: 3px;
+            }
+        }
+
+        .nick {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="hero-paw"></div>
+    <div class="content">
+        <div class="profile-header">
+            <!-- Аватар с плюсиком -->
+            <div class="avatar-container">
+                <div class="avatar-frame" id="avatarFrame">
+                    <img id="avatarImage" class="avatar-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23d9f0e0'/%3E%3Ctext x='50' y='67' font-size='50' text-anchor='middle' fill='%234a8c6e'%3E🐱🌸%3C/text%3E%3C/svg%3E" alt="Юри Утка">
+                </div>
+                <div class="plus-btn" id="plusBtn">
+                    <i class="fas fa-plus"></i>
+                </div>
+            </div>
+            <div class="name-section">
+                <h1>
+                    Юри 
+                    <span class="nick">🦆 Утка</span>
+                </h1>
+                <div class="sub-badge">
+                    <span class="badge"><i class="fas fa-cat"></i> нэко-кошечка</span>
+                    <span class="badge"><i class="fas fa-ruler"></i> 170 см</span>
+                    <span class="badge"><i class="fas fa-birthday-cake"></i> 18 лет</span>
+                    <span class="badge"><i class="fas fa-feather-alt"></i> светлая</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item"><i class="fas fa-seedling"></i> <span>хороший нюх</span></div>
+            <div class="info-item"><i class="fas fa-tint"></i> <span>🚫 Не переносит запах воды (пирсы, озёра, каналы)</span></div>
+            <div class="info-item"><i class="fas fa-tshirt"></i> <span>🐾 Кошачьи уши и хвост</span></div>
+            <div class="info-item"><i class="fas fa-briefcase"></i> <span>Девушка на побегушках</span></div>
+        </div>
+
+        <div class="story-section">
+            <h2><i class="fas fa-bread-slice"></i> Родом из булочной</h2>
+            <p>Юри родилась в семье <strong>потомственных пекарей</strong>. Из-за <strong>врождённого чуткого нюха</strong> она остро реагирует на <strong>запах воды у пирсов, каналов и озёр</strong> — этот резкий, «гнилостный» запах вызывает у неё сильную мигрень.</p>
+            <p>Кошачьи <strong>ушки и хвост</strong> Юри достались от мамы-нэко.</p>
+        </div>
+
+        <div class="story-section">
+            <h2><i class="fas fa-paw"></i> Работа: девушка на побегушках</h2>
+            <p>Юри работает <strong>девушкой на побегушках</strong>: бегает с поручениями, помогает на складах. Берётся за любую работу, которая не требует приближаться к воде. К пирсам, каналам и лодкам не подходит категорически. Плату берёт скромную.</p>
+            <div class="water-warning">
+                <i class="fas fa-exclamation-triangle" style="color:#c29f2e;"></i> <strong>Избегает:</strong> пирсы, каналы, лодки, озёра, реки с «тяжёлым» запахом воды.
+            </div>
+        </div>
+
+        <div class="story-section">
+            <h2><i class="fas fa-duck"></i> Почему «Утка»? Кря вместо нет</h2>
+            <p>Прозвище <strong>«Утка»</strong> получила за характерное <span class="quack-quote"><i class="fas fa-volume-up"></i> «Кря»</span> вместо «нет» и за то, что, несмотря на «утиное» имя, в воду не лезет.</p>
+        </div>
+
+        <div class="footer-note">
+            <span><i class="fas fa-moon"></i> всегда на связи для поручений (без пирсов и озёр)</span>
+            <span><i class="fas fa-cat"></i> крякнет в ответ на любое предложение</span>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для загрузки и обрезки -->
+<div id="cropModal" class="modal">
+    <div class="modal-content">
+        <h3><i class="fas fa-crop-alt"></i> Загрузи и обрежь фото</h3>
+        <input type="file" id="fileInput" accept="image/*" style="margin-bottom: 1rem;">
+        <div style="position: relative;">
+            <img id="cropImage" class="img-preview" style="display: none;">
+        </div>
+        <div class="crop-buttons">
+            <button class="save-btn" id="saveCropBtn">✅ Сохранить</button>
+            <button class="cancel-btn" id="cancelCropBtn">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Элементы
+    const plusBtn = document.getElementById('plusBtn');
+    const modal = document.getElementById('cropModal');
+    const fileInput = document.getElementById('fileInput');
+    const cropImage = document.getElementById('cropImage');
+    const saveCropBtn = document.getElementById('saveCropBtn');
+    const cancelCropBtn = document.getElementById('cancelCropBtn');
+    const avatarImage = document.getElementById('avatarImage');
+
+    let cropper = null;
+    let currentFile = null;
+
+    // Открыть модалку при клике на плюс
+    plusBtn.addEventListener('click', () => {
+        modal.style.display = 'flex';
+        fileInput.value = '';
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+        cropImage.style.display = 'none';
+    });
+
+    // При выборе файла
+    fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            cropImage.src = event.target.result;
+            cropImage.style.display = 'block';
+            if (cropper) cropper.destroy();
+            cropper = new Cropper(cropImage, {
+                aspectRatio: 1,
+                viewMode: 1,
+                dragMode: 'move',
+                cropBoxMovable: true,
+                cropBoxResizable: true,
+                background: false,
+                guides: true
+            });
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // Сохранить обрезанное фото
+    saveCropBtn.addEventListener('click', () => {
+        if (!cropper) {
+            alert('Сначала выбери фото');
+            return;
+        }
+        const canvas = cropper.getCroppedCanvas({
+            width: 400,
+            height: 400,
+            imageSmoothingQuality: 'high'
+        });
+        const croppedImageUrl = canvas.toDataURL('image/png');
+        avatarImage.src = croppedImageUrl;
+        // Сохраняем в localStorage, чтобы при обновлении страницы фото осталось
+        localStorage.setItem('utkaAvatar', croppedImageUrl);
+        modal.style.display = 'none';
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+    });
+
+    // Отмена
+    cancelCropBtn.addEventListener('click', () => {
+        modal.style.display = 'none';
+        if (cropper) {
+            cropper.destroy();
+            cropper = null;
+        }
+    });
+
+    // Закрыть модалку при клике вне контента
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.style.display = 'none';
+            if (cropper) {
+                cropper.destroy();
+                cropper = null;
+            }
+        }
+    });
+
+    // При загрузке страницы проверить, есть ли сохранённое фото в localStorage
+    const savedAvatar = localStorage.getItem('utkaAvatar');
+    if (savedAvatar) {
+        avatarImage.src = savedAvatar;
+    }
+
+    // Кря-кря при клике на ник
+    const nicknameSpan = document.querySelector('.nick');
+    if (nicknameSpan) {
+        nicknameSpan.addEventListener('click', () => {
+            const quackMsg = document.createElement('div');
+            quackMsg.innerText = '🦆 Кря! 🦆';
+            quackMsg.style.position = 'fixed';
+            quackMsg.style.bottom = '20px';
+            quackMsg.style.right = '20px';
+            quackMsg.style.backgroundColor = '#b1ddb1';
+            quackMsg.style.color = '#1f543b';
+            quackMsg.style.fontWeight = 'bold';
+            quackMsg.style.padding = '10px 20px';
+            quackMsg.style.borderRadius = '60px';
+            quackMsg.style.fontFamily = 'monospace';
+            quackMsg.style.boxShadow = '0 5px 15px rgba(0,0,0,0.2)';
+            quackMsg.style.zIndex = '999';
+            quackMsg.style.opacity = '1';
+            quackMsg.style.transition = 'opacity 0.3s ease';
+            quackMsg.style.pointerEvents = 'none';
+            document.body.appendChild(quackMsg);
+            setTimeout(() => {
+                quackMsg.style.opacity = '0';
+                setTimeout(() => quackMsg.remove(), 400);
+            }, 1100);
+        });
+    }
+</script>
+</body>
+</html>
